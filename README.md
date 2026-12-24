@@ -6,6 +6,11 @@ The interactive lessons, hands-on guides, simulators and reference pages for **A
 
 Students reach these pages from Brightspace. Graded work is submitted in Brightspace, except the AIC: each AIC is graded straight from the student's GitHub Classroom repository. Every build runs in GitHub Codespaces, on CPU, using free tiers.
 
+
+## Animated prototype
+
+[Voxel port twin](https://clarkngo.github.io/animation-styles/voxel-port/) is a small digital twin of a container terminal: break a crane and watch the forecast slip. It lives in the animation-styles repo.
+
 ## What's where
 
 | Path | Page |
