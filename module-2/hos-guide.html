@@ -86,7 +86,8 @@ the wall: du/dt = ALPHA * d2u/dx2.
          of T_END, derivatives from torch.autograd.grad with
          create_graph=True)
        + boundary term (u = T_IN at x = 0, u = T_OUT at x = L)
-- train(lam=1.0, n_col=2000, epochs=5000, seed=0) returns the model
+- train(lam=1.0, n_col=2000, epochs=5000, seed=0, alpha_scale=1.0)
+  multiplies ALPHA by alpha_scale, and returns the model
   and a history of each loss term every 100 epochs.
 - It must finish in under 5 minutes on a 2-core Codespace.
 - Make python compare.py --model pinn work and pytest pass.</code></pre>
@@ -97,7 +98,7 @@ the wall: du/dt = ALPHA * d2u/dx2.
   <div class="module-head"><div class="module-icon">🔍</div><div><h2>2 · Evaluate</h2><div class="module-meta"><span class="tag blue">Week 3 · Fri–Sun</span></div></div></div>
 <p class="stage-tagline">The critical gate — is the AI-built result actually right?</p>
   <p>Is the AI-built PINN actually right, and is it better than the data-only network where it matters? <code>compare.py</code> scores both models against a reference solution in three regions: at the sensors, between them, and past the data. Run each of these and write down what happened:</p>
-  <ul><li><b>Between and beyond:</b> read the error table from <code>compare.py --model both</code>. Where does the data-only network lose, and by how much? Is the PINN better everywhere?</li><li><b>Physically impossible:</b> run <code>compare.py --check-physics</code>. Does either model predict anywhere below −5 °C or above 21 °C, which the maximum principle rules out?</li><li><b>Wrong physics:</b> retrain with <code>--alpha-scale 0.5</code> and <code>--alpha-scale 1.5</code> (a wrong spec sheet). What does the PINN predict at hour 12, and does anything in the loss history warn you?</li><li><b>Cost:</b> how long did each model take to train on two cores? Then run the library version, <code>python -m models.pinn_deepxde</code>. Same answer? Same time?</li></ul>
+  <ul><li><b>Between and beyond:</b> read the error table from <code>compare.py --model both</code>. Where does the data-only network lose, and by how much? Is the PINN better everywhere?</li><li><b>Physically impossible:</b> run <code>compare.py --model both --check-physics</code>. Does either model predict anywhere below −5 °C or above 21 °C, which the maximum principle rules out?</li><li><b>Wrong physics:</b> retrain with <code>--alpha-scale 0.5</code> and <code>--alpha-scale 1.5</code> (a wrong spec sheet). What does the PINN predict at hour 12, and does anything in the loss history warn you?</li><li><b>Cost:</b> how long did each model take to train on two cores? Then run the library version, <code>python -m models.pinn_deepxde</code>. Same answer? Same time?</li></ul>
   <div class="submit-box"><h3>Submit</h3><ul><li>Paste this note under <b>Evaluate</b> in <code>NOTES.md</code>, add the plots and tables to <code>screenshots/</code>, then commit and push by the end of Week 3. Your commit history is your Week 3 checkpoint.</li></ul></div>
 </section>
 <section class="module card" id="analyze">
@@ -114,7 +115,7 @@ the wall: du/dt = ALPHA * d2u/dx2.
 <p class="stage-tagline">The mastery check — by hand, no AI assistance for this stage.</p>
   <div class="not-graded">By hand this time. Turn off your AI assistant (Copilot: the status-bar icon, then <b>Disable completions</b>) and close its chat. Docs, the lecture and your own Week 3 code are fine.</div>
   <p>The spec sheet's diffusivity is a guess, and Evaluate showed what a wrong guess does. Make α a parameter the PINN learns from the readings: by hand, in <code>models/pinn_torch.py</code>.</p>
-  <ol><li>Write two sentences: why a learnable α should help when the spec sheet is wrong, and one thing it can't fix.</li><li>By hand, replace the fixed <code>ALPHA</code> with <code>log_alpha = torch.nn.Parameter(...)</code> (so α stays positive), start it at the spec-sheet value, and add it to the optimizer.</li><li>Retrain with <code>--alpha-scale 1.5 --learn-alpha</code>, and record the learned α every 500 epochs.</li><li>Compare its errors with the fixed, wrong-α PINN in all three regions. Screenshot the <code>compare.py</code> table.</li><li>Explain in 3–4 sentences what the readings taught the model, and one situation where learning α would not have helped (a wrong equation, not a wrong number).</li></ol>
+  <ol><li>Write two sentences: why a learnable α should help when the spec sheet is wrong, and one thing it can't fix.</li><li>By hand, replace the fixed <code>ALPHA</code> with <code>log_alpha = torch.nn.Parameter(...)</code> (so α stays positive), start it at the spec-sheet value, and add it to the optimizer.</li><li>Add a <code>learn_alpha=False</code> argument to <code>train()</code> and an <code>"alpha"</code> entry to its history, retrain with <code>--alpha-scale 1.5 --learn-alpha</code>, and record the learned α every 500 epochs.</li><li>Compare its errors with the fixed, wrong-α PINN in all three regions. Screenshot the <code>compare.py</code> table.</li><li>Explain in 3–4 sentences what the readings taught the model, and one situation where learning α would not have helped (a wrong equation, not a wrong number).</li></ol>
   <div class="submit-box"><h3>Submit</h3><ul>
     <li><b>Apply:</b> The learnable α you wrote by hand in <code>models/pinn_torch.py</code> is committed, and <code>compare.py --learn-alpha</code> works.</li>
     <li><b>Understand:</b> your own explanation under <b>Understand &amp; Refine</b> in <code>NOTES.md</code>, with its screenshots in <code>screenshots/</code>.</li>

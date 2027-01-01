@@ -286,7 +286,8 @@ the wall: du/dt = ALPHA * d2u/dx2.
          of T_END, derivatives from torch.autograd.grad with
          create_graph=True)
        + boundary term (u = T_IN at x = 0, u = T_OUT at x = L)
-- train(lam=1.0, n_col=2000, epochs=5000, seed=0) returns the model
+- train(lam=1.0, n_col=2000, epochs=5000, seed=0, alpha_scale=1.0)
+  multiplies ALPHA by alpha_scale, and returns the model
   and a history of each loss term every 100 epochs.
 - It must finish in under 5 minutes on a 2-core Codespace.
 - Make python compare.py --model pinn work and pytest pass.</code></pre>

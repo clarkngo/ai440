@@ -17,6 +17,10 @@ Changes to the AI 440 student site that affect what students do, submit, or how 
 - **Term Project** is 40% of the grade: 200 points of team deliverables plus a 200-point individual Term Project interview in Week 9 or 10.
 
 **Other changes:**
+- AIC 4: the live floor (`python -m twin.live`) runs before `adk web agent`, `--combined` writes its own files, the safe setpoint range comes from `floor_sim --setpoint`, and `agent.scenarios --scripted` needs no key. The walkthrough now matches (Dec 30).
+- AIC 3: `randomize()` calls `mj_setConst` after changing a mass, images are rendered with `python` instead of `blenderproc run` (its Blender download is blocked), and the challenge settings go in `mine.json` (Dec 30).
+- AIC 2: `train()` takes `alpha_scale` in the Create prompt, so the wrong-spec-sheet test works; the challenge's weight goes in `MY_LAMBDA`, and `time_to()` returns `None` when the oven doesn't get there (Dec 30).
+- AIC 1: the starter code walkthrough matches the built starter (`v` in payloads, `twin/floor.py` in Create, `twin/quality.py` in Refine) (Dec 30).
 - Concept Debates are explicitly on the Brightspace discussion board, and each Term Project phase is submitted in Brightspace (Dec 1).
 - Lessons: the Week 1 / Week 2 tabs are searchable, the menu shows which week is open, and the Week N labels are links (Dec 1).
 - New Term Project System map (`module-5/system-map.html`): the example project drawn as one system, with runs to step through and keyboard shortcuts (Dec 1).
