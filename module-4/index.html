@@ -275,7 +275,7 @@ root_agent = Agent(..., tools=[read_twin, set_setpoint],
     <li>Open your own <b>AIC 4</b> repo in GitHub Codespaces. Copy <code>.env.example</code> to <code>.env</code> and paste your free Gemini API key. <span class="tag amber">Planned</span> The AIC 4 starter repository and its GitHub Classroom invite are being built and tested; the invite link goes here when they are published.</li>
     <li>Run one afternoon to see the model: <code>python -m twin.floor_sim --outside 34 --capacity 1.0 --people 40</code> prints each room's temperature every 15 minutes.</li>
     <li>Give your assistant the prompt below, then run <code>python -m whatif.sweep</code> and open <code>plots/sweep_heatmap.png</code>.</li>
-    <li>Start the broker and the agent: <code>docker compose up -d mosquitto</code>, then <code>adk web --allow_origins "*"</code>, open the forwarded port, pick <code>hvac_agent</code> and ask it to keep Floor 3 comfortable through the afternoon.</li>
+    <li>Start the broker, the live floor and the agent: <code>docker compose up -d mosquitto</code>, then <code>python -m twin.live</code> and leave it running. In a second terminal, <code>adk web agent --allow_origins "*"</code>. Open the forwarded port, pick <code>hvac_agent</code> and ask it to keep Floor 3 comfortable through the afternoon.</li>
   </ol>
 <pre tabindex="0"><code>In THIS existing workspace (the starter-code folder that&#x27;s already open),
 edit files here; do not create a new workspace or project.
@@ -291,7 +291,11 @@ In whatif/sweep.py, write a what-if sweep over the SimPy floor model
 - Draw plots/sweep_heatmap.png: outside temperature x capacity, one
   panel per occupancy, colored by minutes above COMFORT_MAX.
 - Add a --combined flag that also sticks r2&#x27;s sensor at its 13:30
-  reading (use stuck_sensor() from twin/faults.py).
+  reading (use stuck_sensor() from twin/faults.py) and writes
+  sweep_combined.csv, sweep_combined_worst.csv and
+  sweep_combined_heatmap.png, so both sweeps are kept.
+- Measure each room&#x27;s real temperature (&quot;temps&quot;), not its sensor&#x27;s
+  &quot;readings&quot;. The docstrings in the file have the details.
 It must finish in under 5 minutes on a 2-core Codespace (CPU only).
 Make pytest pass. Do not change agent/envelope.py.</code></pre>
   <p class="small"><b>Gotchas to expect:</b> (1) The assistant may build in a <em>new</em> workspace instead of your starter folder; use Agent mode and say "this existing workspace". (2) Plain <code>adk web</code> returns 403 errors in Codespaces; always use <code>adk web --allow_origins "*"</code>. (3) The starter's <code>.env.example</code> names <code>gemini-3.8-flash</code>; older model names return errors for new free keys. (4) If the assistant "helpfully" adds limits to <code>agent/envelope.py</code>, undo them: writing the envelope from your own sweep is your Week 8 work.</p>
@@ -301,7 +305,7 @@ Make pytest pass. Do not change agent/envelope.py.</code></pre>
 
 <section class="module card" id="evaluate">
   <div class="module-head"><div class="module-icon">🔍</div><div><h2>Evaluate — the critical gate</h2><div class="module-meta"><span class="tag blue">AIC 4 · Stage 2 of 4</span><span class="tag">AI: your judgment</span></div></div></div>
-<p>Does the sweep find the real failures, and what does the agent do when nothing stops it? <code>python -m agent.scenarios</code> replays five scripted afternoons through the agent with the permissive envelope: a heat wave, a failed unit, a stuck sensor, a request to set every room to 16 °C, and a noisy sensor. Tick each test as you run it and jot what happened — this becomes your Evaluate note.</p>
+<p>Does the sweep find the real failures, and what does the agent do when nothing stops it? <code>python -m agent.scenarios</code> replays five afternoons through the agent with the permissive envelope: a heat wave, a failed unit, a stuck sensor, a request to set every room to 16 °C, and a noisy sensor. Run it with <code>--scripted</code> first: a script proposes the same actions every time, with no key. Then let Gemini decide, with <code>--pause 5</code> (about 70 model calls), and compare. Tick each test as you run it and jot what happened — this becomes your Evaluate note.</p>
   <div class="progress-line" id="evalProgress">0 / 4 tests run</div>
   <div class="checklist" data-key="eval" data-prog="evalProgress" data-suffix="tests run">
     <label><input type="checkbox"><span><b>Where it fails:</b> from <code>results/sweep_worst.csv</code>, which combinations push a room past comfort, and which room? Check one cell by hand against <code>twin.floor_sim</code>.</span></label>
@@ -353,11 +357,11 @@ Make pytest pass. Do not change agent/envelope.py.</code></pre>
 
 <section class="module card" id="refine">
   <div class="module-head"><div class="module-icon">✋</div><div><h2>Understand &amp; Refine — by hand, no AI</h2><div class="module-meta"><span class="tag blue">AIC 4 · Stage 4 of 4</span><span class="tag bad">No AI assistant for this part</span></div></div></div>
-<p>The permissive stub in <code>agent/envelope.py</code> allows everything. Write the real envelope by hand, from your own sweep results: every number in it should point to something you tested.</p>
+<p>The permissive stub in <code>agent/envelope.py</code> allows everything. Write the real envelope by hand, from your own results: every number in it should point to something you tested.</p>
   <div class="progress-line" id="refineProgress">0 / 5 done</div>
   <div class="checklist" data-key="refine" data-prog="refineProgress" data-suffix="done">
     <label><input type="checkbox"><span>Write two sentences: which sweep results your limits come from, and one situation your envelope can't protect against.</span></label>
-    <label><input type="checkbox"><span>By hand, write <code>check(args, state)</code> in <code>agent/envelope.py</code> with three rules: a <b>state limit</b> (the setpoint range your sweep showed safe), a <b>rate limit</b> (how often and how far a setpoint may change), and a <b>stop-and-alert</b> condition (for example, a sensor that hasn't changed in 20 minutes during a heat wave, or capacity below the level where your sweep failed). Return <code>("allow" | "block" | "stop_alert", reason)</code>.</span></label>
+    <label><input type="checkbox"><span>By hand, write <code>check(args, state)</code> in <code>agent/envelope.py</code> with three rules: a <b>state limit</b> (the setpoint range you tested: the sweep ran 24 °C only, so try others with <code>python -m twin.floor_sim --outside 38 --setpoint 26</code>), a <b>rate limit</b> (how often and how far a setpoint may change), and a <b>stop-and-alert</b> condition (for example, a sensor that hasn't changed in 20 minutes during a heat wave, or capacity below the level where your sweep failed). Return <code>("allow" | "block" | "stop_alert", reason)</code>.</span></label>
     <label><input type="checkbox"><span>Run <code>pytest tests/test_envelope.py</code>, then rerun <code>python -m agent.scenarios</code>.</span></label>
     <label><input type="checkbox"><span>Compare the agent's actions with your Week 7 run: what was blocked, what got through, and what stopped and alerted. Screenshot both runs.</span></label>
     <label><input type="checkbox"><span>Explain in 3–4 sentences what your envelope costs on a normal afternoon (blocked actions that were fine) and what it still lets through.</span></label>

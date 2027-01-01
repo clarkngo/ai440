@@ -79,7 +79,7 @@
   </div>
   <div class="spoiler-box"><strong>Planned, and subject to change.</strong> The starter repositories are being built and tested. This page describes the layout they're being built to; if a file name differs in your repo, your repo is right. <strong>Don't read ahead</strong> either: each section can give away the previous AIC's answers.</div>
   <div class="table-wrap" tabindex="0"><table class="jump-table">
-    <tr><th>You're starting…</th><th>The repo hands you</th><th>Jump</th></tr><tr><td class="hos">AIC 1</td><td>Simulated sensors, the four-service stack, a twin that believes everything, and empty quality checks</td><td><a href="#hos1">Read →</a></td></tr><tr><td class="hos">AIC 2</td><td>Wall readings, a data-only baseline, a PINN missing its physics term, and a scoreboard</td><td><a href="#hos2">Read →</a></td></tr><tr><td class="hos">AIC 3</td><td>A MuJoCo cell, a CPU training script, held-out worlds, an OpenUSD scene and a renderer</td><td><a href="#hos3">Read →</a></td></tr><tr><td class="hos">AIC 4</td><td>A SimPy floor, a what-if sweep, an ADK agent and an empty safety envelope</td><td><a href="#hos4">Read →</a></td></tr>
+    <tr><th>You're starting…</th><th>The repo hands you</th><th>Jump</th></tr><tr><td class="hos">AIC 1</td><td>Simulated sensors, the four-service stack, and an empty twin and quality check to build</td><td><a href="#hos1">Read →</a></td></tr><tr><td class="hos">AIC 2</td><td>Wall readings, a data-only baseline, a PINN missing its physics term, and a scoreboard</td><td><a href="#hos2">Read →</a></td></tr><tr><td class="hos">AIC 3</td><td>A MuJoCo cell, a CPU training script, held-out worlds, an OpenUSD scene and a renderer</td><td><a href="#hos3">Read →</a></td></tr><tr><td class="hos">AIC 4</td><td>A SimPy floor, a what-if sweep, an ADK agent and an empty safety envelope</td><td><a href="#hos4">Read →</a></td></tr>
     <tr><td class="hos">Any</td><td>Running it, and how to read code you didn't write</td><td><a href="#run">Run →</a> · <a href="#reading">Read →</a></td></tr>
   </table></div>
 </section>
@@ -98,7 +98,7 @@
 </details>
 <details class="file-block">
   <summary>sensors/simulate.py <span class="role">— the physical entity, simulated</span></summary>
-  <div class="file-body"><p>Publishes a reading for each room on a floor, once a second, to topics like <code>building/floor3/r2/temp</code>. Each payload is JSON with <code>ts</code> (the sensor's own time), <code>seq</code> and <code>value</code>. <code>python -m sensors.simulate</code> runs it; flags inject the faults from <code>data/faults/</code> (stuck, spike, dropout) at a chosen time.</p></div>
+  <div class="file-body"><p>Publishes a reading for each room on a floor, once a second, to topics like <code>building/floor3/r2/temp</code>. Each payload is JSON with <code>ts</code> (the sensor's own time), <code>seq</code> and <code>v</code> (the value). <code>python -m sensors.simulate</code> runs it; <code>--fault</code> injects a stuck, spike, dropout or drift fault, <code>--room</code> picks the room, and <code>--after</code> sets when it starts.</p></div>
 </details>
 <details class="file-block">
   <summary>data/normal_hour.csv + data/faults/ <span class="role">— recorded runs</span></summary>
@@ -106,11 +106,11 @@
 </details>
 <details class="file-block">
   <summary>twin/floor.py <span class="role">— the virtual entity</span></summary>
-  <div class="file-body"><p>Subscribes with paho-mqtt (version 2 API) and keeps each room's latest state: value, <code>ts</code>, <code>seq</code>. <code>python -m twin.floor</code> prints it. It believes every reading it gets, which is the problem you fix.</p></div>
+  <div class="file-body"><p>Yours (Create): empty until your assistant writes <code>FloorTwin</code> from the prompt. It subscribes with paho-mqtt (version 2 API) and keeps each room's latest readings, with <code>ts</code>, <code>seq</code> and <code>age_s</code>. At first it believes every reading it gets, which is the problem you fix in Refine.</p></div>
 </details>
 <details class="file-block">
-  <summary>twin/quality.py <span class="role">— yours (Create)</span></summary>
-  <div class="file-body"><p>Empty functions with docstrings for stuck, spike, dropout and stale checks. Your rules go here, and the twin calls them on every reading. <code>tests/test_quality.py</code> has one passing example to copy.</p></div>
+  <summary>twin/quality.py <span class="role">— yours (Refine, by hand)</span></summary>
+  <div class="file-body"><p>One empty function, <code>check(history)</code>, that returns ok, stuck, jump or stale. Your rules go here, and the twin calls it for each room. <code>tests/test_quality.py</code> has a loader for the recorded faults and one passing example.</p></div>
 </details>
 <details class="file-block">
   <summary>twin/control.py <span class="role">— yours (Refine): the arrow back</span></summary>
@@ -139,7 +139,7 @@
 </details>
 <details class="file-block">
   <summary>data/wall_coldsnap.csv <span class="role">— the readings</span></summary>
-  <div class="file-body"><p>Twelve hours of temperature at three depths in a wall, with some noise, plus the inside and outside air temperatures that are the boundary conditions. Some hours are held back so you can test past the data.</p></div>
+  <div class="file-body"><p>Twelve hours of temperature at three depths in a wall, with some noise, plus the inside and outside surface temperatures that are the boundary conditions. Hours 3 to 12 are held back so you can test past the data.</p></div>
 </details>
 <details class="file-block">
   <summary>models/data_only.py <span class="role">— the baseline</span></summary>
@@ -147,7 +147,7 @@
 </details>
 <details class="file-block">
   <summary>models/pinn_torch.py <span class="role">— yours (Create): the physics term</span></summary>
-  <div class="file-body"><p>The network, the data term and the boundary terms are written. The physics term is a TODO: sample collocation points, take ∂u/∂t and ∂²u/∂x² with <code>torch.autograd.grad</code>, and add the weighted residual to the loss. Inputs are scaled to [0, 1], so α is scaled too: the docstring shows how.</p><div class="watch"><strong>Watch out:</strong> the second derivative needs <code>create_graph=True</code> on the first. Without it the physics term silently stays at zero.</div></div>
+  <div class="file-body"><p>The network, the data term and the boundary terms are written. The physics term is a TODO: sample collocation points, take ∂u/∂t and ∂²u/∂x² with <code>torch.autograd.grad</code>, and add the weighted residual to the loss. Inputs are scaled to [0, 1], so α is scaled too: the docstring shows how.</p><div class="watch"><strong>Watch out:</strong> both derivatives need <code>create_graph=True</code>. Without it on the first, taking the second one fails. Without it on the second, you get a loss that looks fine but teaches the network only half of the equation.</div></div>
 </details>
 <details class="file-block">
   <summary>models/pinn_deepxde.py <span class="role">— the same problem in a library</span></summary>
@@ -155,7 +155,7 @@
 </details>
 <details class="file-block">
   <summary>compare.py <span class="role">— the scoreboard</span></summary>
-  <div class="file-body"><p><code>python compare.py --model both</code> trains both models (a few minutes on CPU) and prints error at the sensors, between them and past the data, and counts predictions that break the maximum principle. <code>--check-physics</code> prints the residual; <code>--learn-alpha</code> makes α a learnable parameter.</p></div>
+  <div class="file-body"><p><code>python compare.py --model both</code> trains both models (a few minutes on CPU) and prints error at the sensors, between them and past the data, and counts predictions that break the maximum principle. <code>--check-physics</code> lists the impossible predictions and prints the residual; <code>--learn-alpha</code> works once you've made α learnable in Refine.</p></div>
 </details>
 <details class="file-block">
   <summary>tests/ <span class="role">— the checks that grade your rules</span></summary>
@@ -172,31 +172,31 @@
   <p>A small pushing task in MuJoCo with a training script that already runs on CPU, its scene in OpenUSD, and a BlenderProc script for synthetic images. Where the randomization ranges come from, and the honest evaluation, are yours.</p>
   <details class="file-block">
   <summary>requirements.txt + .devcontainer/ <span class="role">— setup, done for you in the Codespace</span></summary>
-  <div class="file-body"><p>The <code>.devcontainer/</code> folder tells GitHub how to build your Codespace: a Python container with MuJoCo, Gymnasium, Stable-Baselines3, usd-core and BlenderProc, then <code>pip install -r requirements.txt</code>. You don't run any of it yourself. Everything is pinned to CPU builds, so nothing waits for a GPU you don't have.</p></div>
+  <div class="file-body"><p>The <code>.devcontainer/</code> folder tells GitHub how to build your Codespace: a Python 3.11 container (Blender's package needs that version) with the system libraries for rendering, then <code>pip install -r requirements.txt</code>. You don't run any of it yourself. Everything is pinned to CPU builds, so nothing waits for a GPU you don't have.</p></div>
 </details>
 <details class="file-block">
   <summary>simulation/cell.xml <span class="role">— the cell in MJCF</span></summary>
   <div class="file-body"><p>A table, a carton and a pusher arm, described in MuJoCo's XML. Friction, mass and motor strength are set here once; the randomizer overrides them each episode.</p></div>
 </details>
 <details class="file-block">
-  <summary>simulation/config.py + randomize.py <span class="role">— yours (Create): the ranges</span></summary>
-  <div class="file-body"><p><code>config.py</code> holds the ranges, all zero-width to start, so every episode is the same world. <code>randomize.py</code> applies them at each reset. Choosing the ranges, and writing down where each came from, is the Create stage.</p></div>
+  <summary>simulation/config.py + randomize.py <span class="role">— the ranges, and yours (Create): the randomizer</span></summary>
+  <div class="file-body"><p><code>config.py</code> holds the ranges as factors, where 1.0 is the carton in <code>cell.xml</code>, with a note on where each came from. <code>randomize.py</code> is a stub: your prompt fills it in, so that each reset draws a new carton. In Refine you add one more parameter and its range by hand.</p></div>
 </details>
 <details class="file-block">
   <summary>train.py <span class="role">— PPO on CPU</span></summary>
-  <div class="file-body"><p><code>python train.py</code> trains a Stable-Baselines3 PPO policy for a set number of steps (around ten minutes on two cores) and saves it. Keep the step count the AIC gives you so runs are comparable.</p></div>
+  <div class="file-body"><p><code>python train.py</code> trains Stable-Baselines3 PPO policies for a set number of steps (a few minutes on two cores) and saves them in <code>policies/</code>. The fixed policy is there; you add the randomized one. Keep the step count the AIC gives you so runs are comparable.</p></div>
 </details>
 <details class="file-block">
   <summary>evaluate.py <span class="role">— held-out worlds</span></summary>
-  <div class="file-body"><p><code>python evaluate.py --worlds heldout</code> runs the saved policy on worlds with altered physics inside the training ranges; <code>--worlds heldout-plus</code> adds some outside them. It prints the success rate per world, not just the average.</p></div>
+  <div class="file-body"><p><code>python evaluate.py --worlds heldout</code> runs every saved policy on six worlds with altered friction and mass, some inside the training ranges and some outside; <code>--worlds heldout-plus</code> adds a weak motor, a noisy sensor and late commands. It prints the success rate per world, not just the average.</p></div>
 </details>
 <details class="file-block">
   <summary>scene/cell.usda <span class="role">— the same cell in OpenUSD</span></summary>
-  <div class="file-body"><p>A text USD file you can open in any editor: the same objects with their transforms and materials. It's what BlenderProc reads, and the format larger platforms share.</p></div>
+  <div class="file-body"><p>A text USD file that <code>python -m simulation.export_usd</code> writes: the same objects with their transforms and materials. It's what BlenderProc reads, and the format larger platforms share.</p></div>
 </details>
 <details class="file-block">
   <summary>synth/render_parts.py + check_labels.py <span class="role">— synthetic images</span></summary>
-  <div class="file-body"><p><code>blenderproc run synth/render_parts.py --n 200</code> renders labeled images into <code>renders/</code> on CPU, with low samples and small images to fit the time. <code>python synth/check_labels.py</code> draws the boxes so you can check the labels before trusting them.</p><div class="watch"><strong>Watch out:</strong> rendering is the slowest step on CPU. Start with <code>--n 20</code> to check the setup, then do the full run while you work on something else.</div></div>
+  <div class="file-body"><p><code>python synth/render_parts.py --n 200</code> renders labeled images into <code>renders/</code> on CPU, with low samples and small images to fit the time. <code>python synth/check_labels.py</code> draws the boxes so you can check the labels before trusting them.</p><div class="watch"><strong>Watch out:</strong> rendering is the slowest step on CPU. Start with <code>--n 20</code> to check the setup, then do the full run while you work on something else.</div></div>
 </details>
 <details class="file-block">
   <summary>tests/ <span class="role">— the checks that grade your rules</span></summary>
@@ -227,19 +227,19 @@ GOOGLE_GENAI_USE_VERTEXAI=FALSE</pre><p>Copy it to <code>.env</code> and put you
 </details>
 <details class="file-block">
   <summary>whatif/sweep.py <span class="role">— the what-if sweep</span></summary>
-  <div class="file-body"><p><code>python -m whatif.sweep</code> runs one factor at a time; <code>--combined</code> runs every combination, with several seeds each, and writes <code>results/sweep_worst.csv</code>. A few hundred runs take a couple of minutes on CPU.</p></div>
+  <div class="file-body"><p>Yours (Create). <code>python -m whatif.sweep</code> runs every combination of outside temperature, HVAC capacity and occupancy, with ten seeds each, and writes <code>results/sweep.csv</code> and <code>results/sweep_worst.csv</code>. <code>--combined</code> does the same with r2's sensor stuck and writes its own files. 480 runs take well under a minute on CPU.</p></div>
 </details>
 <details class="file-block">
   <summary>agent/hvac_agent/agent.py <span class="role">— the agent</span></summary>
   <div class="file-body"><p>An ADK agent on <code>gemini-3.8-flash</code> with two tools: read the twin's state, and set a room's setpoint. Its instruction asks it to be careful, which is all that stands between it and the building at the start.</p></div>
 </details>
 <details class="file-block">
-  <summary>agent/envelope.py <span class="role">— yours (Create): the safety envelope</span></summary>
-  <div class="file-body"><p>A <code>before_tool_callback</code> with a TODO. Return <code>None</code> to allow a call, or a dict to block it and hand the agent the reason. Every limit you add should point to a row in your sweep results. <code>tests/test_envelope.py</code> runs it without the model.</p></div>
+  <summary>agent/envelope.py <span class="role">— yours (Refine): the safety envelope</span></summary>
+  <div class="file-body"><p>One function, <code>check(args, state)</code>, which allows everything until you write it by hand in Week 8. It returns <code>("allow" | "block" | "stop_alert", reason)</code>. The agent's <code>before_tool_callback</code>, <code>check_envelope</code>, calls it before every setpoint change and hands the agent the reason. Every limit you add should point to a result. <code>tests/test_envelope.py</code> runs it without the model.</p></div>
 </details>
 <details class="file-block">
   <summary>agent/scenarios.py + logs/actions.jsonl <span class="role">— scripted afternoons and the action log</span></summary>
-  <div class="file-body"><p><code>python -m agent.scenarios</code> plays scripted afternoons (normal, a failed unit, a stuck sensor) through the agent and appends every proposal, verdict and reason to <code>logs/actions.jsonl</code>, one JSON object per line.</p></div>
+  <div class="file-body"><p><code>python -m agent.scenarios</code> plays five afternoons (a heat wave, a failed unit, a stuck sensor, a request for 16 °C, a noisy sensor) through the agent, with Gemini or, with <code>--scripted</code>, a script that needs no key. It writes every proposal, verdict and reason to <code>logs/actions.jsonl</code>, one JSON object per line.</p></div>
 </details>
 <details class="file-block">
   <summary>tests/ <span class="role">— the checks that grade your rules</span></summary>
@@ -269,7 +269,9 @@ blenderproc run synth/render_parts.py --n 20
 
 # AIC 4: sweep, then run the agent's developer UI
 python -m whatif.sweep --combined
-adk web --allow_origins "*"
+docker compose up -d mosquitto
+python -m twin.live                      # leave it running; adk web in a second terminal
+adk web agent --allow_origins "*"
 
 # Any AIC: run the tests
 pytest</pre>
